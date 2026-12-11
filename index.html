@@ -1,1 +1,237 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aurum Slides</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #141b2d;
+      --gold: #f5b942;
+      --gold-dark: #d4961e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 80px; }
+    header {
+      background: var(--card); padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: var(--gold); }
+    .badge { background: rgba(245, 185, 66, 0.15); color: var(--gold); font-size: 11px; padding: 2px 7px; border-radius: 6px; }
+    .btn {
+      background: var(--gold); color: #0b0f19; border: none; padding: 8px 14px; border-radius: 10px;
+      font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .container { padding: 16px; max-width: 720px; width: 100%; margin: 0 auto; flex: 1; }
+    .slide-preview {
+      aspect-ratio: 16 / 9; width: 100%; border-radius: 16px; padding: 24px;
+      display: flex; flex-direction: column; justify-content: center;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45); transition: all 0.3s ease; position: relative; overflow: hidden;
+    }
+    .slide-preview h1 { font-size: clamp(20px, 5vw, 32px); margin-bottom: 10px; line-height: 1.2; }
+    .slide-preview p { font-size: clamp(13px, 3.2vw, 17px); line-height: 1.5; white-space: pre-line; opacity: 0.92; }
+    .slide-num { position: absolute; bottom: 12px; right: 16px; font-size: 12px; opacity: 0.65; font-weight: 600; }
+    .theme-aurum { background: linear-gradient(135deg, #1a1c29 0%, #2b2110 100%); border: 1px solid #f5b94255; color: #fff; }
+    .theme-aurum h1 { color: #f5b942; }
+    .theme-royal { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: #fff; }
+    .theme-emerald { background: linear-gradient(135deg, #064e3b 0%, #10b981 100%); color: #fff; }
+    .theme-crimson { background: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%); color: #fff; }
+    .theme-light { background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%); color: #0f172a; }
+    .theme-light h1 { color: #1e3a8a; }
+    .theme-purple { background: linear-gradient(135deg, #3b0764 0%, #9333ea 100%); color: #fff; }
+    .controls { margin-top: 16px; background: var(--card); padding: 14px; border-radius: 14px; border: 1px solid var(--border); }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-bottom: 12px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--gold); }
+    textarea { min-height: 90px; resize: vertical; }
+    .themes-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+    .theme-dot {
+      width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; flex-shrink: 0;
+    }
+    .theme-dot.active { border-color: var(--gold); transform: scale(1.1); }
+    .slides-strip { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0; }
+    .thumb {
+      min-width: 84px; height: 52px; border-radius: 8px; background: var(--card); border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px; text-align: center;
+    }
+    .thumb.active { border-color: var(--gold); color: var(--gold); }
+    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; margin-top: 6px; }
+    #presentModal {
+      display: none; position: fixed; inset: 0; background: #000; z-index: 100;
+      flex-direction: column; justify-content: center; align-items: center; padding: 16px;
+    }
+    #presentModal.open { display: flex; }
+    #presentStage { width: 100%; max-width: 960px; }
+    .present-bar { position: fixed; bottom: 20px; display: flex; gap: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">✦ Aurum Slides <span class="badge">PRO</span></div>
+    <button class="btn" onclick="openPresent()">▶ Taqdimot</button>
+  </header>
+
+  <div class="container">
+    <div id="preview" class="slide-preview theme-aurum">
+      <h1 id="prevTitle">Aurum Slides</h1>
+      <p id="prevBody">Tezkor va zamonaviy taqdimotlar yarating.</p>
+      <div id="prevNum" class="slide-num">1 / 1</div>
+    </div>
+
+    <div class="slides-strip" id="strip"></div>
+
+    <div class="controls">
+      <label>Dizayn mavzusi</label>
+      <div class="themes-row" id="themes"></div>
+
+      <label>Slayd sarlavhasi</label>
+      <input type="text" id="titleInput" placeholder="Sarlavhani kiriting..." oninput="updateSlide()" />
+
+      <label>Asosiy matn</label>
+      <textarea id="bodyInput" placeholder="Slayd matnini yozing..." oninput="updateSlide()"></textarea>
+
+      <div class="actions-row">
+        <button class="btn" onclick="addSlide()">+ Yangi slayd</button>
+        <button class="btn btn-outline" onclick="exportHTML()">↓ Saqlash (HTML)</button>
+        <button class="btn btn-danger" onclick="deleteSlide()">O'chirish</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="presentModal">
+    <div id="presentStage"></div>
+    <div class="present-bar">
+      <button class="btn btn-outline" onclick="navPresent(-1)">◀ Oldingi</button>
+      <button class="btn btn-danger" onclick="closePresent()">✕ Yopish</button>
+      <button class="btn" onclick="navPresent(1)">Keyingi ▶</button>
+    </div>
+  </div>
+
+  <script>
+    const themeList = [
+      { id: 'theme-aurum', bg: 'linear-gradient(135deg,#1a1c29,#f5b942)' },
+      { id: 'theme-royal', bg: 'linear-gradient(135deg,#1e3a8a,#3b82f6)' },
+      { id: 'theme-emerald', bg: 'linear-gradient(135deg,#064e3b,#10b981)' },
+      { id: 'theme-crimson', bg: 'linear-gradient(135deg,#7f1d1d,#ef4444)' },
+      { id: 'theme-purple', bg: 'linear-gradient(135deg,#3b0764,#9333ea)' },
+      { id: 'theme-light', bg: 'linear-gradient(135deg,#ffffff,#cbd5e1)' }
+    ];
+
+    let slides = JSON.parse(localStorage.getItem('aurum_slides_v1')) || [
+      { title: 'Aurum Slides ilovasiga xush kelibsiz!', body: '• Oflayn rejimda tez ishlaydi\n• 6 xil zamonaviy dizayn mavzulari\n• Bir tugma bilan taqdimot rejimi', theme: 'theme-aurum' }
+    ];
+    let current = 0;
+
+    function save() {
+      localStorage.setItem('aurum_slides_v1', JSON.stringify(slides));
+    }
+
+    function renderThemes() {
+      const box = document.getElementById('themes');
+      box.innerHTML = '';
+      themeList.forEach(t => {
+        const d = document.createElement('div');
+        d.className = 'theme-dot' + (slides[current].theme === t.id ? ' active' : '');
+        d.style.background = t.bg;
+        d.onclick = () => { slides[current].theme = t.id; save(); render(); };
+        box.appendChild(d);
+      });
+    }
+
+    function renderStrip() {
+      const strip = document.getElementById('strip');
+      strip.innerHTML = '';
+      slides.forEach((s, i) => {
+        const el = document.createElement('div');
+        el.className = 'thumb' + (i === current ? ' active' : '');
+        el.textContent = (i + 1) + '. ' + (s.title.slice(0, 8) || 'Slayd');
+        el.onclick = () => { current = i; render(); };
+        strip.appendChild(el);
+      });
+    }
+
+    function render() {
+      const s = slides[current];
+      const prev = document.getElementById('preview');
+      prev.className = 'slide-preview ' + s.theme;
+      document.getElementById('prevTitle').textContent = s.title || 'Sarlavhasiz slayd';
+      document.getElementById('prevBody').textContent = s.body || '';
+      document.getElementById('prevNum').textContent = `${current + 1} / ${slides.length}`;
+      document.getElementById('titleInput').value = s.title;
+      document.getElementById('bodyInput').value = s.body;
+      renderThemes();
+      renderStrip();
+    }
+
+    function updateSlide() {
+      slides[current].title = document.getElementById('titleInput').value;
+      slides[current].body = document.getElementById('bodyInput').value;
+      save();
+      document.getElementById('prevTitle').textContent = slides[current].title || 'Sarlavhasiz slayd';
+      document.getElementById('prevBody').textContent = slides[current].body || '';
+      renderStrip();
+    }
+
+    function addSlide() {
+      slides.push({ title: `Yangi slayd #${slides.length + 1}`, body: 'Bu yerga asosiy fikrlarni yozing...', theme: slides[current].theme });
+      current = slides.length - 1;
+      save();
+      render();
+    }
+
+    function deleteSlide() {
+      if (slides.length <= 1) return alert('Kamida 1 ta slayd qolishi kerak!');
+      slides.splice(current, 1);
+      current = Math.max(0, current - 1);
+      save();
+      render();
+    }
+
+    function openPresent() {
+      document.getElementById('presentModal').classList.add('open');
+      renderPresent();
+    }
+
+    function closePresent() {
+      document.getElementById('presentModal').classList.remove('open');
+    }
+
+    function navPresent(dir) {
+      current = (current + dir + slides.length) % slides.length;
+      renderPresent();
+      render();
+    }
+
+    function renderPresent() {
+      const s = slides[current];
+      document.getElementById('presentStage').innerHTML = `
+        <div class="slide-preview ${s.theme}" style="min-height: 55vh;">
+          <h1>${s.title || ''}</h1>
+          <p>${s.body || ''}</p>
+          <div class="slide-num">${current + 1} / ${slides.length}</div>
+        </div>`;
+    }
+
+    function exportHTML() {
+      const content = slides.map((s, i) => `<h2>${i+1}. ${s.title}</h2><p>${s.body}</p><hr>`).join('');
+      const blob = new Blob([`<html><body style="font-family:sans-serif;padding:20px;">${content}</body></html>`], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Aurum-Slides-Taqdimot.html';
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
 
